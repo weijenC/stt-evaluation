@@ -1,0 +1,18 @@
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: Scan staged changes for secrets
+        language: system
+        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        pass_filenames: false
+        always_run: true
+      - id: private-files
+        name: Reject force-added local files and datasets
+        language: fail
+        entry: Keep ignored local files out of Git
+        files: '(^|/)(AGENTS[.]local[.]md|[.]env|data/.*|recordings/.*|transcripts/.*|datasets/.*|models/.*|.*[.](wav|flac|mp3|m4a|mp4|ogg|webm|vtt|srt|csv|jsonl|parquet|duckdb|safetensors))$'
+      - id: large-files
+        name: Reject files larger than 1 MiB
+        language: system
+        entry: python3 -c 'import os, sys; sys.exit(any(os.path.getsize(p) > 1048576 for p in sys.argv[1:]))'
