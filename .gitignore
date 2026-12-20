@@ -50,3 +50,29 @@ logs/
 *.safetensors
 *.pt
 *.onnx
+
+# Local Prefect and MLflow state
+.local/
+mlruns/
+
+# Received packages, local stores and exported evaluation evidence
+*.bin
+*.gguf
+*.ckpt
+*.pth
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.db
+*.db-*
+mlartifacts/
+.prefect/
+handoff/
+model.json
+dataset.json
+*_manifest.json
+predictions*.json
+scorecard.md
+credentials*.json
+secrets/
