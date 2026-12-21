@@ -4,28 +4,43 @@ Use this guide to rehearse a handoff, follow one record across the dashboards an
 
 ## 1. Start here
 
-Open [Prefect deployments](http://127.0.0.1:4200/deployments) and [MLflow](http://127.0.0.1:5001). If your chosen deployment is Ready and MLflow opens, go to section 2. Avoid launching duplicate servers.
+Use Git, Make and [uv](https://docs.astral.sh/uv/getting-started/installation/) in a Unix shell. The live audio route also needs FFmpeg. On macOS with Homebrew and the Xcode command line tools, run `brew install uv ffmpeg`. The reference machine used Apple Silicon. Setup fetches Python 3.12 and locked dependencies, including the native Whisper binding.
 
-For a fresh checkout, install uv, Make and FFmpeg. Run these commands from the checkout root.
+Clone with an account that has read access.
 
 ```sh
+git clone https://github.com/weijenC/stt-evaluation.git
+cd stt-evaluation
 make setup
-make fixtures
+make test
 ```
 
-The fixture command downloads the pinned public weights and streams a portion of LibriSpeech dev-clean. It prepares a loose model file, a ZIP, sidecar metadata, source FLACs, converted WAVs and a small manifest in `.local/handoff/`. Run it only for demo preparation. Keep original deliveries elsewhere. Once prepared, inference works offline.
+### Direct runs
 
-Run each command below in a separate terminal from the checkout. Leave the terminals open.
+Open three terminals in the checkout. If both dashboards already serve the LLM demo on the same ports, reuse them and go straight to terminal C.
 
-| Order | Command | How to check |
+| Terminal | Command | What to check |
 | --- | --- | --- |
-| 1 | `make prefect` | [Prefect health](http://127.0.0.1:4200/api/health) responds. |
-| 2 | `make mlflow` | [MLflow health](http://127.0.0.1:5001/health) responds. |
-| 3 | `make serve` | The mock-stt-demo deployment becomes Ready. |
-| 4 | `make handoff` | The stt-handoff-demo deployment becomes Ready. |
-| 5 | `make overlap` | The stt-overlap-demo deployment becomes Ready. See section 6. |
+| A | `make prefect` | [Prefect health](http://127.0.0.1:4200/api/health) responds. |
+| B | `make mlflow` | [MLflow health](http://127.0.0.1:5001/health) responds. |
+| C | `make demo` | Two scripted runs report 14.29% and 3.57% WER. |
+| C | `make whisper` | A separate run prepares the fixtures and transcribes four clips. Check coverage before reading the score. |
 
-For manually launched services, stop runners first and then servers with Ctrl+C. For temporary macOS jobs launched with the local.stt-evaluation labels, inspect `.local/session-*.log`. Stop only those jobs with `launchctl remove local.stt-evaluation.handoff`, then repeat with the suffixes `overlap`, `serve`, `mlflow` and `prefect`. Restart with the commands above. Preserve `.local/` to retain history. If a run stays Scheduled, check runner readiness and the correct API address in Makefile before submitting another run.
+To use different ports, set `export PREFECT_PORT=14200 MLFLOW_PORT=15001` in every terminal first and adjust the browser URLs. Reports persist in the server checkout under .local. Stop only the processes you started with Ctrl+C, runners before servers.
+
+### Interactive runs
+
+To trigger a run through [Prefect deployments](http://127.0.0.1:4200/deployments), start the relevant listener in terminal C instead of the direct run. Keep it open. Run `make fixtures` before the audio listeners if you skipped `make whisper`.
+
+| Listener | Deployment | Next step |
+| --- | --- | --- |
+| `make serve` | mock-stt-demo | Section 3 |
+| `make handoff` | stt-handoff-demo | Section 2 |
+| `make overlap` | stt-overlap-demo | Section 6 |
+
+### Troubleshooting
+
+If a run stays Scheduled, check that the selected listener is Ready and points to the same API port. The fixture command fetches checksum-pinned Whisper weights from Hugging Face and streams the start of LibriSpeech dev-clean from OpenSLR. It writes the ZIP, loose weights, metadata, FLACs, WAVs and manifest to `.local/handoff/`. Keep customer deliveries elsewhere. Check `ffmpeg -version` and network access if preparation fails. For damaged demo files, move the fixture directory aside and rerun `make fixtures`. Keep checksum validation enabled.
 
 ## 2. Rehearse a model delivery
 

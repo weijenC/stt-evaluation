@@ -1,19 +1,33 @@
-# Malaysian English speech-to-text evaluation
+# Speech-to-text evaluation with Prefect and MLflow
 
-This project designs a repeatable way to evaluate speech recognition for Malaysian English speakers.
-The local demo runs two sets of fictional predictions through the same scoring pipeline.
-The [solution design](docs/STT-Evaluation-Design.md) describes the planned audio evaluation.
+Can we reproduce a transcription score and trace an error back to the recording? This proof of concept runs Whisper Tiny English locally, validates the inputs and publishes per-clip differences alongside aggregate error rates.
 
-## Model handoff and troubleshooting
+**Recorded run** · 4 public LibriSpeech clips from one speaker · 5 edits across 72 reference words · **6.94% word error rate** and **1.92% character error rate**. The reference transcripts are provisional and the original training overlap is unknown. Malaysian English performance remains untested.
 
-Follow the [runbook](RUNBOOK.md) to launch both dashboards, run Whisper Tiny English
-on public audio, diagnose two failures and prepare for a delivery from the training team.
-The real inference demo uses FFmpeg, `make fixtures` and `make handoff`.
+## Run the sample
 
-For the [overlap exercise](RUNBOOK.md#6-check-for-overlap-before-inference), start
-`make overlap` after preparing the fixtures and starting both servers. The deployment
-compares a fictional TRAIN and VALIDATION inventory with the real development clip
-metadata. The mixed fixture holds the full batch. Select `per_case` to quarantine individual clips and score only PASS records.
+Follow the [runbook](RUNBOOK.md) for prerequisites, health checks, the Prefect UI and troubleshooting. From the repository root, run `make setup` and `make test`. Start `make prefect` and `make mlflow` in separate terminals, then choose a command in a third terminal.
+
+| Command | What runs | Evidence |
+| --- | --- | --- |
+| `make demo` | Two scripted variants on six fictional requests, no audio download | Known error counts verify the scoring pipeline |
+| `make whisper` | Download the demo files if needed, validate the ZIP and audio, then transcribe with Whisper | Actual predictions and a per-clip scorecard |
+| `make fixtures` then `make overlap` | Start an interactive overlap exercise with simulated training inventories | See which clips are held for review before inference |
+
+Open [Prefect](http://127.0.0.1:4200) for task logs. Follow the run link to [MLflow](http://127.0.0.1:5001) and open **Artifacts → scorecard.md**. A different machine can produce slightly different Whisper results.
+
+```mermaid
+flowchart LR
+    A[Check package and audio] --> B[Check overlap]
+    B -->|Hold| C[Report findings]
+    B -->|Eligible for demo| D[Transcribe]
+    D --> E[Match IDs and normalise]
+    E --> F[Score word and character edits]
+    F --> G[(MLflow)]
+    C --> G
+```
+
+The [solution design](docs/STT-Evaluation-Design.md) describes the broader Malaysian English evaluation proposal. The [handoff exercises](RUNBOOK.md#2-rehearse-a-model-delivery) include missing data, corrupted audio and missing predictions. The [overlap exercise](RUNBOOK.md#6-check-for-overlap-before-inference) demonstrates batch holds and per-case quarantine.
 
 ## Run the mock evaluation locally
 

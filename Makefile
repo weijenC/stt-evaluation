@@ -1,8 +1,10 @@
+PREFECT_PORT ?= 4200
+MLFLOW_PORT ?= 5001
 export PREFECT_HOME := $(CURDIR)/.local/prefect
-export PREFECT_API_URL := http://127.0.0.1:4200/api
+export PREFECT_API_URL := http://127.0.0.1:$(PREFECT_PORT)/api
 export PREFECT_SERVER_ANALYTICS_ENABLED := false
 export PREFECT_RUNNER_SERVER_ENABLE := false
-export MLFLOW_TRACKING_URI := http://127.0.0.1:5001
+export MLFLOW_TRACKING_URI := http://127.0.0.1:$(MLFLOW_PORT)
 export MLFLOW_ENABLE_TELEMETRY := false
 export MLFLOW_HTTP_REQUEST_MAX_RETRIES := 2
 export PATH := $(CURDIR)/.venv/bin:$(PATH)
@@ -14,11 +16,11 @@ setup:
 
 prefect:
 	mkdir -p .local/prefect
-	.venv/bin/prefect server start --host 127.0.0.1 --port 4200
+	.venv/bin/prefect server start --host 127.0.0.1 --port $(PREFECT_PORT)
 
 mlflow:
 	mkdir -p .local/artifacts
-	.venv/bin/mlflow server --host 127.0.0.1 --port 5001 --workers 1 \
+	.venv/bin/mlflow server --host 127.0.0.1 --port $(MLFLOW_PORT) --workers 1 \
 		--backend-store-uri sqlite:///.local/mlflow.db \
 		--artifacts-destination "$(CURDIR)/.local/artifacts"
 
@@ -39,3 +41,10 @@ handoff:
 .PHONY: overlap
 overlap:
 	.venv/bin/python -c 'from handoff import handoff; handoff.serve(name="stt-overlap-demo", parameters={"inventory": "mixed"})'
+
+.PHONY: whisper test
+whisper: fixtures
+	.venv/bin/python -c 'from handoff import handoff; handoff()'
+
+test:
+	.venv/bin/python -m unittest discover -s tests -v
